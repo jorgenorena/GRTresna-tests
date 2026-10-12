@@ -116,6 +116,19 @@ int GRSolver<method_t, matter_t>::run()
 
         solver.solve(constraint_vars, rhs);
 
+        // BiCGStab leaves its status unset if the initial residual is exactly
+        // zero and its iteration loop is skipped (e.g. homogeneous FLRW).
+        // Accept only a verified zero residual, never an unset failure status.
+        if (solver.m_exitStatus == -1)
+        {
+            Vector<LevelData<FArrayBox> *> linear_residual;
+            mlOp.create(linear_residual, rhs);
+            mlOp.residual(linear_residual, constraint_vars, rhs, homogeneousBC);
+            if (mlOp.norm(linear_residual, solver.m_normType) == 0.)
+                solver.m_exitStatus = 1;
+            mlOp.clear(linear_residual);
+        }
+
         grids->update_psi0(multigrid_vars, constraint_vars,
                            params.method_params.deactivate_zero_mode);
 
@@ -156,7 +169,7 @@ int GRSolver<method_t, matter_t>::run()
 
     output_final_data(multigrid_vars, grids->grids_data, grids->vectDx,
                       grids->vectDomain, params,
-                      params.base_params.output_filename);
+                      params.base_params.output_filename, Ham_error, Mom_error);
 
     int exitStatus = solver.m_exitStatus;
     // note that for AMRMultiGrid, success = 1.

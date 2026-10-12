@@ -17,6 +17,7 @@
 #include "FourthOrderCFInterp.H"
 #include "GRChomboVariables.hpp"
 #include "Grids.hpp"
+#include "InitialDataOutput.hpp"
 #include "LevelData.H"
 #include "LoadBalance.H"
 #include "MultigridVariables.hpp"
@@ -146,13 +147,12 @@ void output_final_data(const Vector<LevelData<FArrayBox> *> &a_multigrid_vars,
                        const Vector<RealVect> &a_vectDx,
                        const Vector<ProblemDomain> &a_vectDomains,
                        const SimulationParameters<method_t, matter_t> &a_params,
-                       const string filename = "InitialConditionsFinal.3d.hdf5")
+                       const string filename = "InitialConditionsFinal.3d.hdf5",
+                       const double Ham_error = -1., const double Mom_error = -1.)
 {
 #ifdef CH_USE_HDF5
 
     // set up full data and write to hdf5 file ready for GRChombo
-    HDF5Handle handle(filename, HDF5Handle::CREATE);
-
     HDF5HeaderData header;
     header.m_int["max_level"] = a_params.grid_params.maxLevel;
     header.m_int["num_levels"] = a_params.grid_params.maxLevel + 1;
@@ -180,6 +180,9 @@ void output_final_data(const Vector<LevelData<FArrayBox> *> &a_multigrid_vars,
         header.m_string[comp_str] = GRChomboVariables::variable_names[comp];
     }
 
+    // The matter hook may reject an unconverged state before creating a file.
+    InitialDataOutput<matter_t>::add_header(header, a_params, Ham_error, Mom_error);
+    HDF5Handle handle(filename, HDF5Handle::CREATE);
     // write header data to file
     header.writeToFile(handle);
 
@@ -353,6 +356,7 @@ void set_output_data(LevelData<FArrayBox> &a_grchombo_vars,
             grchombo_vars_box(iv, c_A33) =
                 multigrid_vars_box(iv, c_A33_0) * factor;
         }
+        InitialDataOutput<matter_t>::set_matter_fields(grchombo_vars_box, a_params);
     }
 }
 
