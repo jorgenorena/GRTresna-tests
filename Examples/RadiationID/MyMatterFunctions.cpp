@@ -4,6 +4,7 @@
  */
 
 #include "ScalarField.hpp"
+#include "WallProfile.hpp"
 
 Real ScalarField::my_potential_function(const Real &phi_here) const
 {
@@ -23,7 +24,9 @@ Real ScalarField::my_phi_function(const RealVect &loc) const
      * Ro is the coordinate radius, as in the accepted DW_flat profile
     */
     Real rr = sqrt(loc[0] * loc[0] + loc[1] * loc[1] + loc[2] * loc[2]);
-    const Real wall = tanh((1.0/m_matter_params.thickness) * (rr - m_matter_params.Ro));
+    const Real wall = RadiationIDWallProfile::value(
+        rr, m_matter_params.Ro, m_matter_params.thickness,
+        m_matter_params.wall_profile == "even_tanh");
     if (m_matter_params.q == 0.0)
         return m_matter_params.v * wall;
     // False-vacuum interior, zero-energy true-vacuum exterior. Negative q

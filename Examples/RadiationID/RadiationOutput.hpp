@@ -22,6 +22,7 @@ template <> struct InitialDataOutput<WallWithRadiation>
         h.m_int["initial_wall_enabled"] = m.wall_enabled;
         h.m_string["initial_data_method"] = "CTTKHybrid-local-K-expanding";
         h.m_string["initial_data_source"] = "GRTresna-RadiationID";
+        h.m_string["initial_wall_profile"] = m.wall_profile;
         h.m_real["radiation_rho0"] = m.radiation_rho0;
         h.m_real["radiation_kappa"] = m.radiation_kappa;
         h.m_real["radiation_t0"] = m.radiation_t0;

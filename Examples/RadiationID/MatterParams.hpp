@@ -9,6 +9,7 @@
 #include "GRParmParse.hpp"
 #include "REAL.H"
 #include "DomainWallPotential.hpp"
+#include <string>
 
 namespace MatterParams
 {
@@ -25,6 +26,7 @@ struct params_t
     Real radiation_rho0, radiation_kappa, radiation_t0, G_Newton;
     Real initial_data_residual_tolerance;
     bool wall_enabled;
+    std::string wall_profile;
     Real H0() const { return std::sqrt(8. * M_PI * G_Newton * radiation_rho0 / 3.); }
     Real Pi_rad0() const { return std::pow(4. * radiation_rho0 / (3. * radiation_kappa), 0.25); }
 };
@@ -32,6 +34,9 @@ struct params_t
 inline void read_params(GRParmParse &pp, params_t &matter_params)
 {
     pp.load("wall_enabled", matter_params.wall_enabled, true);
+    pp.load("wall_profile", matter_params.wall_profile, std::string("tanh"));
+    if (matter_params.wall_profile != "tanh" && matter_params.wall_profile != "even_tanh")
+        MayDay::Error("RadiationID wall_profile must be tanh or even_tanh");
     pp.get("radiation_rho0", matter_params.radiation_rho0);
     pp.load("radiation_kappa", matter_params.radiation_kappa, 1.);
     pp.load("radiation_t0", matter_params.radiation_t0, 0.);
@@ -66,6 +71,9 @@ inline void read_params(GRParmParse &pp, params_t &matter_params)
           std::isfinite(matter_params.thickness) && matter_params.thickness > 0.0 &&
           std::isfinite(matter_params.Ro) && matter_params.Ro > 0.0))
         MayDay::Error("DW requires positive finite thickness, Ro and compactness_o_Ro");
+    if (matter_params.wall_profile == "even_tanh" &&
+        !(std::tanh(2.0 * matter_params.Ro / matter_params.thickness) > 0.0))
+        MayDay::Error("RadiationID even_tanh normalization underflow");
 
     matter_params.v = sqrt((3.0/32.0/M_PI)*compactness_o_Ro*matter_params.thickness);
     matter_params.lambda = 2.0/(matter_params.v*matter_params.v)/(matter_params.thickness*matter_params.thickness);
